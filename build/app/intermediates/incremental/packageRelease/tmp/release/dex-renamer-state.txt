@@ -1,0 +1,4 @@
+#Fri Dec 04 22:41:12 UTC 2026
+base.0=/home/runner/work/dental-clinic/dental-clinic/build/app/intermediates/dex/release/minifyReleaseWithR8/classes.dex
+renamed.0=classes.dex
+path.0=classes.dex
