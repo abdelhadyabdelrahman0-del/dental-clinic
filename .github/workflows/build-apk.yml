@@ -15,7 +15,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -32,12 +32,17 @@ jobs:
           [ -f SETUP_AR.md ] && cp SETUP_AR.md /tmp/app_backup/ || true
 
           flutter create --org com.clinic --project-name clinic_app /tmp/flutter_scaffold
-          rsync -a --exclude='.git' --exclude='.github' /tmp/flutter_scaffold/ ./
+          cp -rn /tmp/flutter_scaffold/* ./ || true
 
           rm -rf lib
           cp -r /tmp/app_backup/lib ./
           cp /tmp/app_backup/pubspec.yaml ./
           [ -f /tmp/app_backup/SETUP_AR.md ] && cp /tmp/app_backup/SETUP_AR.md ./ || true
+
+      - name: Upgrade Gradle wrapper for modern Java compatibility
+        run: |
+          rm -rf ~/.gradle/caches
+          sed -i 's/gradle-[0-9.]*-all.zip/gradle-8.11.1-all.zip/g' android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Install dependencies
         run: flutter pub get
@@ -50,7 +55,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Add generated Android project files" || true
+          git commit -m "Add generated Android project files and update Gradle wrapper" || true
           git push
 
       - name: Upload APK artifact
