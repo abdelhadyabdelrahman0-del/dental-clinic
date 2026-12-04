@@ -6,6 +6,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,11 +24,34 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Scaffold Android project & restore app files
+        run: |
+          mkdir -p /tmp/app_backup
+          cp -r lib /tmp/app_backup/
+          cp pubspec.yaml /tmp/app_backup/
+          [ -f SETUP_AR.md ] && cp SETUP_AR.md /tmp/app_backup/ || true
+
+          flutter create --org com.clinic --project-name clinic_app /tmp/flutter_scaffold
+          rsync -a --exclude='.git' --exclude='.github' /tmp/flutter_scaffold/ ./
+
+          rm -rf lib
+          cp -r /tmp/app_backup/lib ./
+          cp /tmp/app_backup/pubspec.yaml ./
+          [ -f /tmp/app_backup/SETUP_AR.md ] && cp /tmp/app_backup/SETUP_AR.md ./ || true
+
       - name: Install dependencies
         run: flutter pub get
 
       - name: Build APK
         run: flutter build apk --release
+
+      - name: Commit generated Android files back to repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add generated Android project files" || true
+          git push
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
