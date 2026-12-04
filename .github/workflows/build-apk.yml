@@ -58,15 +58,19 @@ jobs:
           zipStorePath=wrapper/dists
           EOF
 
-          if [ -f android/app/build.gradle.kts ]; then
-            sed -i 's/minSdk = [0-9]*/minSdk = 21/g' android/app/build.gradle.kts
-            sed -i 's/compileSdk = [0-9]*/compileSdk = 35/g' android/app/build.gradle.kts
-          fi
-          if [ -f android/app/build.gradle ]; then
-            sed -i 's/minSdkVersion [0-9]*/minSdkVersion 21/g' android/app/build.gradle
-            sed -i 's/compileSdkVersion [0-9]*/compileSdkVersion 35/g' android/app/build.gradle
-            sed -i 's/compileSdk = [0-9]*/compileSdk = 35/g' android/app/build.gradle
-          fi
+          python3 - << 'PYEOF'
+          import re, glob
+
+          for path in glob.glob("android/app/build.gradle*"):
+              with open(path, "r", encoding="utf-8") as f:
+                  txt = f.read()
+              txt = re.sub(r'\bcompileSdk\s*=?\s*\S+', 'compileSdk = 35', txt)
+              txt = re.sub(r'\bcompileSdkVersion\s+\S+', 'compileSdkVersion 35', txt)
+              txt = re.sub(r'\bminSdk\s*=?\s*\S+', 'minSdk = 21', txt)
+              txt = re.sub(r'\bminSdkVersion\s+\S+', 'minSdkVersion 21', txt)
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(txt)
+          PYEOF
 
       - name: Install dependencies
         run: flutter pub get
